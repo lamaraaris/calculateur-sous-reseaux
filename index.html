@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculateur de sous-réseaux</title>
+<style>
+  body { font-family: Arial; max-width: 420px; margin: 30px auto; padding: 0 10px; }
+  h1 { color: #1f3a5f; }
+  input, button { width: 100%; padding: 10px; margin: 5px 0; box-sizing: border-box; }
+  button { background: #1f3a5f; color: white; border: 0; }
+  #resultat { background: #f2f4f7; padding: 15px; margin-top: 15px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>Calculateur de sous-réseaux</h1>
+<form id="formulaire">
+  <input id="ip" value="192.168.1.130" placeholder="Adresse IP">
+  <input id="mask" value="26" placeholder="Masque (ex : 26)">
+  <button>Calculer</button>
+</form>
+<div id="resultat">Résultat ici</div>
+
+<script>
+function adresseReseau(adresse, mask) {
+  const masque = mask === 0 ? 0 : 0xFFFFFFFF << (32 - mask);
+  return (adresse & masque) >>> 0;
+}
+
+function adresseDiffusion(adresse, mask) {
+  const hotes = 2 ** (32 - mask) - 1;
+  return (adresse | hotes) >>> 0;
+}
+
+function lire(texte) {
+  const n = texte.trim().split(".");
+  if (n.length !== 4 || n.some(x => !/^\d+$/.test(x) || Number(x) > 255)) return null;
+  return n.reduce((total, x) => total * 256 + Number(x), 0);
+}
+
+function afficher(n) {
+  return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+}
+
+document.getElementById("formulaire").onsubmit = (e) => {
+  e.preventDefault();
+  const ip = lire(document.getElementById("ip").value);
+  const texte = document.getElementById("mask").value.trim().replace("/", "");
+  const mask = Number(texte);
+  const zone = document.getElementById("resultat");
+
+  if (ip === null || !/^\d+$/.test(texte) || mask > 32) {
+    zone.textContent = "Erreur : adresse IP ou masque incorrect";
+    return;
+  }
+  zone.textContent =
+    "Adresse réseau : " + afficher(adresseReseau(ip, mask)) + "\n" +
+    "Adresse de diffusion : " + afficher(adresseDiffusion(ip, mask)) + "\n" +
+    "Nombre de machines : " + Math.max(2 ** (32 - mask) - 2, 0);
+};
+</script>
+</body>
+</html>
